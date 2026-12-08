@@ -6106,8 +6106,8 @@ let srListaExport = [];           // linhas atuais da aba Lançamentos (pra CSV)
 
 const SR_TIPO_NOME = { sobra_rota: 'Sobra de Rota', sobra_analise: 'Sobra para Análise' };
 const SR_CLS = {
-  falta_estoque:    { nome: 'Falta no estoque',  sub: 'Erro de carregamento', pill: 'status-reprovada', cor: '#A32D2D' },
-  falta_cliente:    { nome: 'Falta p/ cliente',  sub: 'Erro de entrega',      pill: 'sr-pill-azul',     cor: '#2556A8' },
+  falta_estoque:    { nome: 'Erro de Carregamento', sub: '', pill: 'status-reprovada', cor: '#A32D2D' },
+  falta_cliente:    { nome: 'Erro de Entrega para o PDV', sub: '', pill: 'sr-pill-azul',     cor: '#2556A8' },
   nao_identificado: { nome: 'Não identificado',  sub: '',                     pill: 'sr-pill-cinza',    cor: '#8A8F94' },
 };
 const srTipoNome = i => i.tipo === 'sobra_rota' && i.subtipo === 'inversao' ? 'Sobra de Rota · Inversão' : SR_TIPO_NOME[i.tipo];
@@ -6179,7 +6179,7 @@ function srLimparFiltro(){ srFiltro = { periodo: 'mes', de: '', ate: '', tipo: '
 function srRenderFiltros(){
   const [de, ate] = srIntervalo();
   const per = [['hoje','Hoje'],['7','Últimos 7 dias'],['30','Últimos 30 dias'],['mes','Mês atual'],['mes_ant','Mês anterior'],['ano','Ano atual'],['tudo','Todo o período'],['custom','Personalizado']];
-  const clsOp = [['','Todas'],['pendente','Pendente'],['falta_estoque','Falta no estoque (carregamento)'],['falta_cliente','Falta p/ cliente (entrega)'],['nao_identificado','Não identificado'],['analise_ok','Análise tratada (Op. 39/5)']];
+  const clsOp = [['','Todas'],['pendente','Pendente'],['falta_estoque','Erro de Carregamento'],['falta_cliente','Erro de Entrega para o PDV'],['nao_identificado','Não identificado'],['analise_ok','Análise tratada (Op. 39/5)']];
   const sel = (arr, atual, fn) => arr.map(o => '<option value="' + o[0] + '"' + (atual === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
   const html = '<div class="card" style="padding:14px 16px;"><div class="filtro-grid" style="grid-template-columns:repeat(6,1fr);align-items:end;">' +
     '<div><label class="fl">Período</label><select onchange="srMudar(\'periodo\', this.value)">' + sel(per, srFiltro.periodo) + '</select></div>' +
@@ -6237,7 +6237,7 @@ function srRenderClassificar(){
   const fila = base.filter(x => x.st === 'pendente').sort((a, b) => a.s.id - b.s.id || a.i.id - b.i.id);
   let h = srKpis(base);
   h += '<div class="card"><h3>Itens aguardando o controle</h3>' +
-    '<p class="hint"><b>Sobra de Rota:</b> escolha a causa — <b>Falta no estoque</b> vira erro de carregamento, <b>Falta p/ cliente</b> vira erro de entrega, ou <b>Não identificado</b>. ' +
+    '<p class="hint"><b>Sobra de Rota:</b> escolha a causa — <b>Erro de Carregamento</b> (falta no estoque), <b>Erro de Entrega para o PDV</b> (falta p/ cliente), ou <b>Não identificado</b>. ' +
     '<b>Sobra para Análise:</b> o conferente já informa <b>Op. 39</b> (bom estado) e <b>Op. 5</b> (avariados) no app e isso aparece direto em <i>Todos os lançamentos</i>; só cai aqui se vier sem as quantidades.</p>' +
     '<div class="note-fv">' + SR_AVISO_UNIDADE + '</div>';
   if(!fila.length){
@@ -6248,8 +6248,8 @@ function srRenderClassificar(){
     fila.map(({ s, i }) => {
       const acao = i.tipo === 'sobra_rota'
         ? '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
-          '<button class="btn-sm sr-b-car" onclick="srClassificar(' + i.id + ',\'falta_estoque\')">📦 Falta no estoque</button>' +
-          '<button class="btn-sm sr-b-ent" onclick="srPedirCliente(' + i.id + ')">🚚 Falta p/ cliente</button>' +
+          '<button class="btn-sm sr-b-car" onclick="srClassificar(' + i.id + ',\'falta_estoque\')">📦 Erro de Carregamento</button>' +
+          '<button class="btn-sm sr-b-ent" onclick="srPedirCliente(' + i.id + ')">🚚 Erro de Entrega para o PDV</button>' +
           '<button class="btn-sm sr-b-nid" onclick="srClassificar(' + i.id + ',\'nao_identificado\')">❔ Não identificado</button></div>'
         : '<div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">' +
           '<div><label class="fl" style="margin:0;font-size:10px;">OP. 39 · BOM ESTADO (UN)</label><input class="small-input" type="number" min="0" step="1" id="sr-a-' + i.id + '" style="width:92px;" placeholder="0" /></div>' +
@@ -6269,7 +6269,7 @@ function srPedirCliente(itemId){
   let item = null, sobra = null;
   srCache.forEach(s => s.itens.forEach(i => { if(i.id === itemId){ item = i; sobra = s; } }));
   if(!item) return;
-  fvAbrirModal('<h3>🚚 Falta p/ cliente (erro de entrega)</h3>' +
+  fvAbrirModal('<h3>🚚 Erro de Entrega para o PDV</h3>' +
     '<p class="muted">' + fvEsc(srNomeProd(item.produto_id)) + ' · ' + srQtdTxt(item.quantidade, item.unidade_medida) + ' · mapa ' + fvEsc(sobra.numero_mapa) + '</p>' +
     '<label class="fl">Código do cliente</label><input id="sr-cod-cli" type="text" maxlength="30" autocomplete="off" placeholder="Digite o código do cliente" value="' + fvEsc(item.codigo_cliente || '') + '" style="width:100%;" onkeydown="if(event.key===\'Enter\')srConfirmarCliente(' + itemId + ')" />' +
     '<div id="sr-cod-msg"></div>' +
@@ -6432,13 +6432,13 @@ function srRenderAnalises(){
   h += '<div class="sr-sw">Medir por: <button class="' + (srMedir === 'oc' ? 'on' : '') + '" onclick="srMedir=\'oc\';renderSr()">Ocorrências</button><button class="' + (srMedir === 'vol' ? 'on' : '') + '" onclick="srMedir=\'vol\';renderSr()">Volume (em unidades)</button>' +
     '<span class="muted" style="margin-left:10px;">' + (srMedir === 'vol' ? 'Caixa convertida pelo fator de caixa do produto.' : 'Cada produto lançado conta 1.') + '</span></div>' +
     '<div class="sr-big">' +
-    '<div style="background:' + SR_CLS.falta_estoque.cor + '"><b>' + pct(fe) + '</b><span>FALTA NO ESTOQUE → erro de carregamento (' + Math.round(fe) + ' ' + un + ')</span></div>' +
-    '<div style="background:' + SR_CLS.falta_cliente.cor + '"><b>' + pct(fc) + '</b><span>FALTA P/ CLIENTE → erro de entrega (' + Math.round(fc) + ' ' + un + ')</span></div>' +
+    '<div style="background:' + SR_CLS.falta_estoque.cor + '"><b>' + pct(fe) + '</b><span>ERRO DE CARREGAMENTO (' + Math.round(fe) + ' ' + un + ')</span></div>' +
+    '<div style="background:' + SR_CLS.falta_cliente.cor + '"><b>' + pct(fc) + '</b><span>ERRO DE ENTREGA PARA O PDV (' + Math.round(fc) + ' ' + un + ')</span></div>' +
     '<div style="background:#6b7075"><b>' + pct(ni) + '</b><span>NÃO IDENTIFICADO (' + Math.round(ni) + ' ' + un + ')</span></div></div>' +
     '<p class="muted" style="margin:6px 0 14px;">Percentuais sobre o total de Sobras de Rota já classificadas (carregamento + entrega + não identificado). Pendentes de classificação: <b>' + pendentes + '</b> (ficam de fora até serem tratadas). ' +
     '<span class="sr-leg"><i style="background:' + SR_CLS.falta_estoque.cor + '"></i>Carregamento <i style="background:' + SR_CLS.falta_cliente.cor + '"></i>Entrega <i style="background:' + SR_CLS.nao_identificado.cor + '"></i>Não identificado <i style="background:#C97A1A"></i>Sobra p/ análise</span></p>' +
     '<div class="analise-grid">' +
-    '<div class="card"><h3>Por motivo</h3>' + motivoLinha('Falta no estoque (carregamento)', SR_CLS.falta_estoque.cor, fe) + motivoLinha('Falta p/ cliente (entrega)', SR_CLS.falta_cliente.cor, fc) + motivoLinha('Não identificado', SR_CLS.nao_identificado.cor, ni) + motivoLinha('Sobra para análise (qualidade)', '#C97A1A', an) + '</div>' +
+    '<div class="card"><h3>Por motivo</h3>' + motivoLinha('Erro de Carregamento', SR_CLS.falta_estoque.cor, fe) + motivoLinha('Erro de Entrega para o PDV', SR_CLS.falta_cliente.cor, fc) + motivoLinha('Não identificado', SR_CLS.nao_identificado.cor, ni) + motivoLinha('Sobra para análise (qualidade)', '#C97A1A', an) + '</div>' +
     '<div class="card"><h3>Evolução por dia</h3>' + evo + '</div>' +
     '<div class="card"><h3>Por motorista (top 10)</h3>' + srRanking(linhas, (s) => nomePor(motoristas, s.motorista_id), 10) + '</div>' +
     '<div class="card"><h3>Por produto (top 10)</h3>' + srRanking(linhas, (s, i) => srNomeProd(i.produto_id), 10) + '</div>' +
